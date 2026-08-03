@@ -11,6 +11,7 @@ This wiki is the **in-depth companion** to the [README](https://github.com/Jangm
 - **[Coordinate Systems](Coordinate-Systems)** — WKT auto-detection, the proj4 fallback table, compound CRSes, and vertical units.
 - **[Converting to COPC](Converting-to-COPC)** — turning LAS/LAZ into `.copc.laz` with PDAL, untwine, or QGIS.
 - **[Troubleshooting](Troubleshooting)** — CORS, Range Requests, blank screens, misplaced clouds, and other common failures.
+- **[Third-Party Licenses](Third-Party-Licenses)** — what's bundled into the published package, and under which licenses.
 
 ## At a glance
 

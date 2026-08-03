@@ -6,6 +6,7 @@
 - [Coordinate Systems](Coordinate-Systems)
 - [Converting to COPC](Converting-to-COPC)
 - [Troubleshooting](Troubleshooting)
+- [Third-Party Licenses](Third-Party-Licenses)
 
 ---
 

@@ -83,7 +83,7 @@ Once uploaded, the CPU-side TypedArrays are released. GPU init is lazy (first `u
 
 1. Camera moves → `moveEnd`/`preRender` fires.
 2. `selectNodes()` returns the key set for the current view.
-3. New keys not in cache and not already pending are dispatched to the `WorkerPool`.
+3. New keys not in cache and not already pending are dispatched to the `WorkerPool`; any still-pending key that dropped out of the new selection is cancelled instead, freeing its worker slot for the current selection.
 4. A Worker fetches (Range Request), decodes (laz-perf), reprojects (proj4→ECEF), colors, and transfers `NodeRenderData` back.
 5. Main thread builds a `PointCloudPrimitive`, adds it to the scene, and caches it.
 6. Reconciliation shows the new node and hides the now-covered old one; the LRU evicts anything over budget.

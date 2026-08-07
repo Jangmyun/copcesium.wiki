@@ -25,4 +25,5 @@ This wiki is the **in-depth companion** to the [README](https://github.com/Jangm
 
 - [npm package](https://www.npmjs.com/package/copcesium)
 - [Issue tracker](https://github.com/Jangmyun/copcesium/issues)
-- [Example viewer](https://github.com/Jangmyun/copcesium/tree/main/examples/basic-viewer)
+- [Example viewer (basic)](https://github.com/Jangmyun/copcesium/tree/main/examples/basic-viewer)
+- [Example viewer (advanced, full sidebar UI)](https://github.com/Jangmyun/copcesium/tree/main/examples/advanced-viewer)

@@ -19,6 +19,7 @@ This wiki is the **in-depth companion** to the [README](https://github.com/Jangm
 - **Off the main thread** — LAZ decompression and coordinate transforms run in a pool of reused Web Workers.
 - **Screen-space-error LoD** — point density matches what the camera can actually resolve, with no flash of empty space mid-transition.
 - **CRS-aware** — auto-detects the source coordinate system from the file's own WKT metadata.
+- **Live-tunable** — `pixelSize`, `sseThreshold`, and the whole styling API (`colorMode`, `opacity`, `classificationFilter`, `intensityRange`) can be adjusted on a running data source with no reload.
 - **Genuinely drop-in** — a single self-contained `.mjs`; the Worker and its WASM are inlined at build time.
 
 ## Links

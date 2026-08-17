@@ -26,9 +26,14 @@ const dataSource = await CopcDataSource.load(url, viewer, {
 | `debounceMs` | `100` | Min interval between full LoD passes. Responsiveness vs. churn. |
 | `maxCacheNodes` | `150` | LRU cap. Memory vs. re-fetch on backtrack. |
 | `maxVisibleNodes` | `100` | Nodes per LoD pass. Detail vs. memory/CPU. |
+| `maxPoints` | `5,000,000` | Total points across selected nodes per LoD pass, on top of `maxVisibleNodes`. Detail vs. memory/CPU. |
 | `pixelSize` | `2` | Point size in px. Live-adjustable. |
 | `sseThreshold` | `250` | SSE (px) to subdivide. Detail vs. everything. Live-adjustable. |
 | `autoFrame` | `true` | Whether `load()` flies the camera to the dataset. |
+| `colorMode` | `'rgb'` | How points are coloured (`'rgb'` \| `'intensity'` \| `'classification'` \| `'elevation'`). Live-adjustable, no re-decode. |
+| `opacity` | `1` | Alpha multiplier, `0`-`1`. Below `1` switches to translucent (no per-point depth sort). Live-adjustable. |
+| `classificationFilter` | all codes | LAS classification codes to draw; everything else dropped. Live-adjustable. |
+| `intensityRange` | auto | Raw intensity values at the two ends of the `'intensity'` ramp. Grows to `[0, highest seen]` unless pinned. |
 
 ## Visual quality
 
@@ -59,6 +64,14 @@ Total nodes kept in memory (loaded or hidden) before the least-recently-used *un
 ### `maxVisibleNodes` — the point budget
 
 Hard cap on how many nodes a single LoD pass will select. Because selection is a **max-heap by SSE**, hitting the cap keeps the highest-error (most visually important) nodes and drops the rest. Raise it for more on-screen detail at the cost of memory and per-frame CPU; lower it to guarantee a budget on weak hardware.
+
+### `maxPoints` — the point-count budget
+
+`maxVisibleNodes` caps *node count*, but nodes don't hold a uniform number of points across a hierarchy, so the same node budget can mean very different rendering cost (draw calls, GPU memory, points on screen) on different datasets. `maxPoints` (default 5,000,000) bounds the render set directly by total point count across selected nodes, whichever of the two limits is hit first.
+
+## Styling
+
+`colorMode`, `opacity`, `classificationFilter`, and `intensityRange` are covered in depth in the README's [Styling](https://github.com/Jangmyun/copcesium#styling) section. All four are live-adjustable setters on `CopcDataSource` — a style change is a GPU uniform update, never a re-fetch or re-decode, so tune these freely without worrying about network/CPU cost.
 
 ## Bandwidth & latency
 

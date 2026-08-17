@@ -9,7 +9,7 @@ CesiumJS renders on a WGS84 globe in ECEF (Earth-centred, Earth-fixed) meters. C
 1. **Extract the horizontal CRS.** If the WKT is a compound `COMPD_CS["…", PROJCS[…], VERT_CS[…]]`, the inner `PROJCS`/`GEOGCS` (or WKT2 `PROJCRS`/`GEOGCRS`) block is pulled out by bracket counting. proj4 can't parse `COMPD_CS`, so this step is essential.
 2. **Geographic short-circuit.** If the horizontal CRS is already geographic (`GEOGCS`/`GEOGCRS`/`GEODCRS`), the data is lon/lat degrees — return `EPSG:4326` directly.
 3. **Feed the WKT straight to proj4.** `proj4.defs(name, crsWkt)` — proj4 parses most WKT1 dialects natively. This is the primary path and needs **no lookup table**.
-4. **Fallback: EPSG code from the WKT.** If proj4 can't parse the dialect (common with WKT2), the `ID["EPSG", n]` / `AUTHORITY["EPSG","n"]` code is extracted and resolved against a **built-in offline table** (`src/crs/projections.ts`).
+4. **Fallback: EPSG code from the WKT.** If proj4 can't parse the dialect (common with WKT2), the `ID["EPSG", n]` / `AUTHORITY["EPSG","n"]` code is extracted and resolved against a **built-in offline table** (`src/crs/epsgTable.ts`, looked up via `src/crs/projections.ts`).
 5. **Give up gracefully.** If nothing resolves, return `null` and let the caller fall back to the default or an explicit override.
 
 > The EPSG code in step 4 is deliberately searched **only within the extracted horizontal block**, not the whole string — otherwise a compound CRS's *vertical* datum code (e.g. NAVD88) could be mistaken for the horizontal CRS.
@@ -51,7 +51,7 @@ If proj4 already knows the code (it ships `EPSG:4326` and `EPSG:4269` only), `pr
 
 ## The fallback table — what it is and isn't
 
-`src/crs/projections.ts` is a hand-curated **offline** EPSG → proj4 map. It exists so detection works **without network calls to epsg.io**, and only for step 4 above (when proj4's own WKT parsing doesn't recognize a dialect). It covers:
+`src/crs/epsgTable.ts` is a hand-curated **offline** EPSG → proj4 map, looked up through `src/crs/projections.ts`'s `lookupEpsg()`. It exists so detection works **without network calls to epsg.io**, and only for step 4 above (when proj4's own WKT parsing doesn't recognize a dialect). It covers:
 
 - WGS84 / NAD83 / ETRS89 UTM zones (generated in a loop, not hand-listed)
 - US State Plane (NAD83, both meter and foot variants)

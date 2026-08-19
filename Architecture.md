@@ -2,41 +2,7 @@
 
 copcesium follows the three-layer pipeline the COPC-visualization brief recommends: a **Data Layer** that parses and decodes, a **Cache & Scheduler** on the main thread that decides what to draw and keeps memory bounded, and a **Render Layer** that pushes GPU draw commands. This page traces how a single octree node travels through those layers.
 
-```
-                    ┌─────────────────────────────────────────────┐
-   camera moves →   │  CopcDataSource (main thread)                │
-                    │   • preRender  → cheap frustum visibility    │
-                    │   • moveEnd    → LoD re-selection            │
-                    └───────────────┬─────────────────────────────┘
-                                    │ selectNodes() picks keys
-                                    ▼
-        ┌───────────────────────────────────────────────────────┐
-        │  Cache & Scheduler (main thread)                       │
-        │   • NodeCache (LRU + pin)                              │
-        │   • pendingKeys de-dup                                 │
-        │   • WorkerPool dispatch (bounded concurrency)          │
-        └───────────────┬───────────────────────────────────────┘
-                        │ NodeConversionPayload
-                        ▼
-        ┌───────────────────────────────────────────────────────┐
-        │  Data Layer (Web Worker × concurrency)                 │
-        │   • Copc.loadPointDataView  (HTTP Range Request)       │
-        │   • laz-perf WASM decode                               │
-        │   • proj4 → lon/lat → ECEF                             │
-        │   • color: RGB / classification / flat, plus raw       │
-        │     intensity/classification/elevation attributes      │
-        └───────────────┬───────────────────────────────────────┘
-                        │ NodeRenderData (Float32 node-relative positions
-                        │ + a double-precision origin, Uint8 colors, raw
-                        │ attribute arrays) — transferred
-                        ▼
-        ┌───────────────────────────────────────────────────────┐
-        │  Render Layer (main thread → GPU)                      │
-        │   • PointCloudPrimitive                                │
-        │   • origin baked into the model matrix (RTE precision) │
-        │   • DrawCommand + VertexArray, POINTS                  │
-        └───────────────────────────────────────────────────────┘
-```
+![Architecture diagram: camera moves trigger CopcDataSource on the main thread, which calls selectNodes() to pick keys and hands them to the Cache & Scheduler (NodeCache, pendingKeys de-dup, WorkerPool dispatch); the Data Layer (Web Worker × concurrency) fetches via Copc.loadPointDataView, decodes with laz-perf WASM, reprojects with proj4, and colors each point, transferring NodeRenderData back; the Render Layer (main thread → GPU) builds a PointCloudPrimitive with the origin baked into the model matrix and issues a DrawCommand of POINTS.](images/architecture.png)
 
 ## Layer 1 — Data Layer (Web Worker)
 

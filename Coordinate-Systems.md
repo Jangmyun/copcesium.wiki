@@ -9,7 +9,7 @@ CesiumJS renders on a WGS84 globe in ECEF (Earth-centred, Earth-fixed) meters. C
 1. **Extract the horizontal CRS.** If the WKT is a compound `COMPD_CS["…", PROJCS[…], VERT_CS[…]]`, the inner `PROJCS`/`GEOGCS` (or WKT2 `PROJCRS`/`GEOGCRS`) block is pulled out by bracket counting. proj4 can't parse `COMPD_CS`, so this step is essential.
 2. **Geographic short-circuit.** If the horizontal CRS is already geographic (`GEOGCS`/`GEOGCRS`/`GEODCRS`), the data is lon/lat degrees — return `EPSG:4326` directly.
 3. **Feed the WKT straight to proj4.** `proj4.defs(name, crsWkt)` — proj4 parses most WKT1 dialects natively. This is the primary path and needs **no lookup table**.
-4. **Fallback: EPSG code from the WKT.** If proj4 can't parse the dialect (common with WKT2), the `ID["EPSG", n]` / `AUTHORITY["EPSG","n"]` code is extracted and resolved against a **built-in offline table** (`src/crs/epsgTable.ts`, looked up via `src/crs/projections.ts`).
+4. **Fallback: EPSG code from the WKT.** If proj4 can't parse the dialect (common with WKT2), the `ID["EPSG", n]` / `AUTHORITY["EPSG","n"]` code is extracted and resolved against a **built-in offline table** (`lookupEpsg()` in `src/crs/projections.ts`, backed by the data in `src/crs/epsgTable.ts`).
 5. **Give up gracefully.** If nothing resolves, return `null` and let the caller fall back to the default or an explicit override.
 
 > The EPSG code in step 4 is deliberately searched **only within the extracted horizontal block**, not the whole string — otherwise a compound CRS's *vertical* datum code (e.g. NAVD88) could be mistaken for the horizontal CRS.
@@ -33,6 +33,16 @@ WGS84 heights are **ellipsoidal**; many datasets store **orthometric** heights (
 
 This is a single global offset, not a per-point geoid grid — good enough when the dataset covers a limited area (the separation varies slowly).
 
+### `heightOffset` — the live alternative
+
+`geoidOffset` is baked in at decode time, so changing it means reloading. To find the right value interactively, use the live **`dataSource.heightOffset`** property (meters, default `0`) instead:
+
+```ts
+dataSource.heightOffset = -20; // applies on the next frame, no reload
+```
+
+It shifts each node's model matrix along its local "up" (the direction from Earth's center through the node), so already-loaded nodes move instantly and nothing is re-fetched or re-decoded. The two add together. A common workflow is to tune `heightOffset` with a slider, then bake the value into `geoidOffset` for production.
+
 ## Overriding detection
 
 Pass `proj` + `projDef` when the WKT is missing, truncated, or an unrecognized dialect:
@@ -47,13 +57,14 @@ const dataSource = await CopcDataSource.load(url, viewer, {
 });
 ```
 
-If proj4 already knows the code (it ships `EPSG:4326` and `EPSG:4269` only), `projDef` can be omitted. For anything else, supply the proj4 string — grab it from [epsg.io](https://epsg.io) (the "proj4" export on any CRS page).
+If proj4 already knows the code, `projDef` can be omitted. Out of the box proj4 knows `EPSG:4326`, `EPSG:4269`, `EPSG:3857` (and its aliases), the WGS84 UTM zones `EPSG:32601`–`32660` / `32701`–`32760`, and the UPS zones `EPSG:5041`/`5042`. For anything else, supply the proj4 string — grab it from [epsg.io](https://epsg.io) (the "proj4" export on any CRS page).
 
 ## The fallback table — what it is and isn't
 
-`src/crs/epsgTable.ts` is a hand-curated **offline** EPSG → proj4 map, looked up through `src/crs/projections.ts`'s `lookupEpsg()`. It exists so detection works **without network calls to epsg.io**, and only for step 4 above (when proj4's own WKT parsing doesn't recognize a dialect). It covers:
+`src/crs/epsgTable.ts` is a hand-curated **offline** EPSG → proj4 map, looked up through `lookupEpsg()` in `src/crs/projections.ts`. It exists so detection works **without network calls to epsg.io**, and only for step 4 above (when proj4's own WKT parsing doesn't recognize a dialect). It covers:
 
-- WGS84 / NAD83 / ETRS89 UTM zones (generated in a loop, not hand-listed)
+- Geographic WGS84 / NAD83 and Web Mercator (`3857`)
+- WGS84 UTM north and south, ETRS89 UTM zones 28–38, and NAD83 UTM zones 1–23 (the UTM ranges are generated in a loop, not hand-listed)
 - US State Plane (NAD83, both meter and foot variants)
 - Korean CRSes (Korea 2000 belts `5185`–`5188`, unified `5179`, legacy Bessel `5174`–`5177`)
 - Japanese (JGD2000/2011 plane-rectangular + UTM), Australian (GDA94/2020 MGA), and common European national grids
@@ -63,7 +74,7 @@ If your CRS isn't in the table **and** proj4 can't parse its WKT, detection retu
 ## Debugging coordinates
 
 - **Cloud is on the globe but in the wrong country** → wrong horizontal CRS. Check the file's WKT; override `proj`/`projDef`.
-- **Cloud is in the right place but floating / underground** → wrong `zFactor` (feet not scaled) or a geoid/ellipsoid mismatch (`geoidOffset`).
+- **Cloud is in the right place but floating / underground** → wrong `zFactor` (feet not scaled) or a geoid/ellipsoid mismatch (`geoidOffset`, or `heightOffset` to tune it live).
 - **Cloud is a tiny dot or absurdly huge** → wrong `xyFactor`, usually a feet CRS not detected.
 - **Nothing renders and the console shows non-finite coordinate errors** → proj4 produced `Infinity` for out-of-domain input; the source CRS is likely wrong for this data.
 

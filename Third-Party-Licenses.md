@@ -6,7 +6,7 @@ copcesium is [MIT licensed](https://github.com/Jangmyun/copcesium/blob/main/LICE
 
 | Package | Version | License | Role |
 | --- | --- | --- | --- |
-| [copc](https://github.com/connormanning/copc) | 0.0.8 | MIT | COPC header/VLR/hierarchy parsing |
+| [copc](https://github.com/connormanning/copc.js) | 0.0.8 | MIT | COPC header/VLR/hierarchy parsing |
 | [laz-perf](https://github.com/hobuinc/laz-perf) | 0.0.7 | Apache-2.0 | LAZ decoding (WASM) inside the Worker |
 | [proj4](https://github.com/proj4js/proj4js) | 2.20.9 | MIT | Source CRS → Cesium coordinate transform |
 | [mgrs](https://github.com/proj4js/mgrs) | 1.0.0 | MIT | proj4 transitive dependency |
